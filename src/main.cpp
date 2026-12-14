@@ -1,7 +1,9 @@
 #include "SysYLexer.h"
 #include "SysYParser.h"
 #include "antlr4-runtime.h"
+#include "backend/MasmCodeGen.h"
 #include "frontend/IRGenerator.h"
+#include "ir/Optimizer.h"
 
 #include <exception>
 #include <fstream>
@@ -62,6 +64,9 @@ int main(int argc, char *argv[]) {
     sysy::IRGenerator generator("sysy_module");
     auto module = generator.generate(tree);
 
+    sysy::Optimizer optimizer;
+    optimizer.run(*module);
+
     if (!llvmPath.empty()) {
       std::ofstream llvmOut(llvmPath);
       if (!llvmOut.is_open()) {
@@ -72,8 +77,13 @@ int main(int argc, char *argv[]) {
     }
 
     if (!asmPath.empty()) {
-      std::cerr << "MASM code generation (-S) is not implemented yet.\n";
-      return 1;
+      std::ofstream asmOut(asmPath);
+      if (!asmOut.is_open()) {
+        std::cerr << "Failed to open output file: " << asmPath << '\n';
+        return 1;
+      }
+      sysy::MasmCodeGen codegen;
+      codegen.emit(*module, asmOut);
     }
   } catch (const std::exception &ex) {
     std::cerr << "Compilation failed: " << ex.what() << '\n';
