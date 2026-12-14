@@ -1,5 +1,7 @@
 #include "ir/BasicBlock.h"
 
+#include <algorithm>
+
 namespace sysy {
 
 BasicBlock::BasicBlock(Type *labelType, std::string name, Function *parent)
@@ -22,6 +24,21 @@ Instruction *BasicBlock::insertAlloca(std::unique_ptr<Instruction> inst) {
   }
   instructions_.insert(it, std::move(inst));
   return raw;
+}
+
+bool BasicBlock::eraseDeadInstructions(
+    const std::function<bool(const Instruction *)> &isPure) {
+  bool erased = false;
+  // Walk backwards so deleting an instruction can make its operands dead too.
+  for (std::size_t i = instructions_.size(); i > 0; --i) {
+    Instruction *inst = instructions_[i - 1].get();
+    if (isPure(inst) && inst->getUses().empty()) {
+      instructions_.erase(instructions_.begin() +
+                          static_cast<std::ptrdiff_t>(i - 1));
+      erased = true;
+    }
+  }
+  return erased;
 }
 
 std::vector<BasicBlock *> BasicBlock::getSuccessors() const {

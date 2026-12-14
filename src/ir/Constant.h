@@ -26,7 +26,12 @@ public:
 
   int32_t getValue() const { return value_; }
   bool isZeroValue() const override { return value_ == 0; }
-  std::string getRef() const override { return std::to_string(value_); }
+  std::string getRef() const override {
+    if (static_cast<const IntegerType *>(getType())->getBitWidth() == 1) {
+      return value_ != 0 ? "true" : "false";
+    }
+    return std::to_string(value_);
+  }
 
 private:
   int32_t value_;

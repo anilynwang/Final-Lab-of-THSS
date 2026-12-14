@@ -4,6 +4,7 @@
 #include "ir/Instruction.h"
 #include "ir/Value.h"
 
+#include <functional>
 #include <memory>
 #include <ostream>
 #include <string>
@@ -25,6 +26,8 @@ public:
 
   Instruction *appendInstruction(std::unique_ptr<Instruction> inst);
   Instruction *insertAlloca(std::unique_ptr<Instruction> inst);
+  bool
+  eraseDeadInstructions(const std::function<bool(const Instruction *)> &isPure);
 
   bool empty() const { return instructions_.empty(); }
   bool hasTerminator() const {
