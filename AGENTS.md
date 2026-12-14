@@ -15,10 +15,13 @@ SysY-to-LLVM-IR (Lab 1) and SysY-to-MASM (Lab 2) compiler in C++17 using ANTLR 4
   - `Instruction.{h,cpp}`: Polymorphic instruction hierarchy (`BinaryInst`, `ICmpInst`, `AllocaInst`, `LoadInst`, `StoreInst`, `GetElementPtrInst`, `ZExtInst`, `BranchInst`, `ReturnInst`, `CallInst`, `PhiInst`).
   - `BasicBlock.{h,cpp}`, `Function.{h,cpp}`, `Module.{h,cpp}`: Composite IR hierarchy and `.ll` printer (typed-pointer LLVM 14 compatible).
   - `IRBuilder.{h,cpp}`: Builder facade for inserting instructions and hoisting `alloca`s to function entry blocks.
+  - `Optimizer.{h,cpp}`: IR-level constant folding, algebraic simplification, and dead pure instruction elimination using Def-Use chains.
 - `src/frontend/`:
   - `SymbolTable.{h,cpp}`: Scoped variable/constant symbol table and separate function table (pre-populated with `sylib` runtime declarations).
   - `ConstEvaluator.{h,cpp}`: Compile-time constant expression evaluator with 32-bit wrapping semantics.
   - `IRGenerator.{h,cpp}`: `SysYParserBaseVisitor` implementation translating SysY parse trees into in-memory LLVM IR.
+- `src/backend/`:
+  - `MasmCodeGen.{h,cpp}`: 32-bit x86 MASM backend (`.686p`/`.model flat`, cdecl calling convention, `.data`/`.data?` with `DUP` compression, `ICmp+Br` fusion, direct `alloca`/global memory operands, intra-block temporary slot reuse).
 - `src/main.cpp`: CLI entrypoint (`compiler <input.sy> [-emit-llvm <output.ll>] [-S <output.asm>]`).
 
 ## Common Commands
