@@ -1,3 +1,10 @@
+#include "SysYLexer.h"
+#include "SysYParser.h"
+#include "antlr4-runtime.h"
+#include "frontend/IRGenerator.h"
+
+#include <exception>
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -33,7 +40,45 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  // TODO: Compile inputPath and write the requested outputs.
-  std::cerr << "Compilation is not implemented yet: " << inputPath << '\n';
-  return 1;
+  std::ifstream inputStream(inputPath);
+  if (!inputStream.is_open()) {
+    std::cerr << "Failed to open input file: " << inputPath << '\n';
+    return 1;
+  }
+
+  try {
+    antlr4::ANTLRInputStream antlrInput(inputStream);
+    SysYLexer lexer(&antlrInput);
+    antlr4::CommonTokenStream tokens(&lexer);
+    SysYParser parser(&tokens);
+
+    SysYParser::ProgramContext *tree = parser.program();
+    if (lexer.getNumberOfSyntaxErrors() > 0 ||
+        parser.getNumberOfSyntaxErrors() > 0) {
+      std::cerr << "Syntax error while parsing: " << inputPath << '\n';
+      return 1;
+    }
+
+    sysy::IRGenerator generator("sysy_module");
+    auto module = generator.generate(tree);
+
+    if (!llvmPath.empty()) {
+      std::ofstream llvmOut(llvmPath);
+      if (!llvmOut.is_open()) {
+        std::cerr << "Failed to open output file: " << llvmPath << '\n';
+        return 1;
+      }
+      module->print(llvmOut);
+    }
+
+    if (!asmPath.empty()) {
+      std::cerr << "MASM code generation (-S) is not implemented yet.\n";
+      return 1;
+    }
+  } catch (const std::exception &ex) {
+    std::cerr << "Compilation failed: " << ex.what() << '\n';
+    return 1;
+  }
+
+  return 0;
 }
